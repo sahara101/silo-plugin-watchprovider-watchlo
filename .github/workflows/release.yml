@@ -1,0 +1,29 @@
+name: Release
+
+# A release is a commit on main that raises manifest.json "version", then the
+# matching v<version> tag pushed on that commit. Silo's shared workflow refuses
+# tags that are not v<semver>, not on main, or that disagree with manifest.json,
+# builds every platform, and signs the binaries with Sigstore.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions: {}
+
+jobs:
+  release:
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    # Always @main, never a SHA: verifiers pin the signer identity to
+    # plugin-release.yml@refs/heads/main.
+    uses: Silo-Server/.github/.github/workflows/plugin-release.yml@main
+    with:
+      # Must match manifest.json supported_platforms.
+      platforms: linux/amd64,linux/arm64,darwin/arm64
+      catalog_repository: Silo-Community/silo-plugins
+    secrets:
+      # Unset until the plugin is approved; the catalog dispatch is then skipped.
+      dispatch_token: ${{ secrets.SILO_PLUGINS_DISPATCH_TOKEN }}
